@@ -1,14 +1,13 @@
 # Generates the stats and top-languages cards and publishes them to the
-# "output" branch, so main never gets commits from github-actions[bot].
-# The output branch is replaced on every run: it always has a single commit.
+# "output" branch. Runs only when you start it by hand:
+#   GitHub -> Actions -> Update profile cards -> Run workflow
+#   or from a terminal: gh workflow run profile-cards.yml
+# The output branch is replaced on every run (it always has a single commit),
+# so main never gets commits from github-actions[bot].
 name: Update profile cards
 
 on:
-  schedule:
-    - cron: "17 6 1 1,5,9 *" # Jan 1, May 1 and Sep 1 at 00:17 (Mexico City time)
-  workflow_dispatch: # manual "Run workflow" button
-  push:
-    branches: [main] # also refresh the cards whenever you update the profile
+  workflow_dispatch:
 
 permissions:
   contents: write
