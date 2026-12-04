@@ -1,15 +1,14 @@
-# Generates the stats, top-languages and streak cards as SVG files inside
-# profile/ so the README doesn't depend on public Vercel/Heroku instances.
+# Generates the stats and top-languages cards and publishes them to the
+# "output" branch, so main never gets commits from github-actions[bot].
+# The output branch is replaced on every run: it always has a single commit.
 name: Update profile cards
 
 on:
   schedule:
-    - cron: "17 6 * * *" # every day at 00:17 (Mexico City time)
+    - cron: "17 6 1 1,5,9 *" # Jan 1, May 1 and Sep 1 at 00:17 (Mexico City time)
   workflow_dispatch: # manual "Run workflow" button
   push:
-    branches: [main]
-    paths:
-      - ".github/workflows/profile-cards.yml"
+    branches: [main] # also refresh the cards whenever you update the profile
 
 permissions:
   contents: write
@@ -30,7 +29,7 @@ jobs:
         uses: stats-organization/github-readme-stats-action@v2
         with:
           card: stats
-          path: profile/stats.svg
+          path: dist/stats.svg
           token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
           options: >-
             {
@@ -48,7 +47,7 @@ jobs:
         uses: stats-organization/github-readme-stats-action@v2
         with:
           card: top-langs
-          path: profile/top-langs.svg
+          path: dist/top-langs.svg
           token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
           options: >-
             {
@@ -62,25 +61,12 @@ jobs:
               "custom_title": "Languages I Use"
             }
 
-      - name: Streak card
-        uses: DenverCoder1/github-readme-streak-stats@main
-        with:
-          path: profile/streak.svg
-          token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
-          options: >-
-            {
-              "user": "${{ github.repository_owner }}",
-              "theme": "dracula",
-              "dates": "8b8b8b",
-              "background": "00000000",
-              "hide_border": "true"
-            }
-
-      - name: Commit cards
+      - name: Publish to the output branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add profile/*.svg
-          git diff --staged --quiet && exit 0
-          git commit -m "chore: update profile cards"
-          git push
+          git checkout --orphan output
+          git rm -rfq --cached .
+          git --work-tree=dist add --all
+          git --work-tree=dist commit -qm "Update profile cards"
+          git push --force origin output
